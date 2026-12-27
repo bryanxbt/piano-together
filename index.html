@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Piano Together">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4a3428">
+<title>Piano Together</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --cream: #f8f4ef;
+  --wood: #4a3428;
+  --wood-light: #6b4f3a;
+  --accent: #c45c4a;
+  --accent-soft: #e8a598;
+  --text: #2a1f18;
+  --text-soft: #5c4a3e;
+  --highlight: #f0c14b;
+  --success: #2d8a5e;
+  --shadow: 0 4px 20px rgba(42, 31, 24, 0.08);
+  --radius: 16px;
+  --key-white-w: 52px;
+  --key-white-h: 180px;
+  --key-black-w: 34px;
+  --key-black-h: 110px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--cream);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  height: 100%;
+  overflow-x: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+#app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 12px 32px;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.logo { font-family: Georgia, serif; font-size: 26px; font-weight: 600; color: var(--wood); margin: 0; }
+.logo span { color: var(--accent); }
+.stars { background: white; border-radius: 999px; padding: 8px 14px; font-weight: 600; box-shadow: var(--shadow); display: flex; align-items: center; gap: 6px; font-size: 16px; }
+.star { color: var(--highlight); font-size: 18px; }
+.player-switch { display: flex; background: white; border-radius: 999px; padding: 3px; box-shadow: var(--shadow); }
+.player-switch button { border: none; background: transparent; padding: 10px 18px; border-radius: 999px; font-weight: 600; cursor: pointer; color: var(--text-soft); font-size: 15px; min-height: 44px; }
+.player-switch button.active { background: var(--wood); color: white; }
+.modes { display: flex; gap: 8px; flex-wrap: wrap; }
+.modes button {
+  flex: 1;
+  min-width: 90px;
+  padding: 14px 10px;
+  border: 2px solid transparent;
+  background: white;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-soft);
+  box-shadow: var(--shadow);
+  font-size: 16px;
+  min-height: 48px;
+}
+.modes button.active { background: var(--accent); color: white; }
+.panel { background: white; border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+.panel h2 { margin: 0 0 10px; font-family: Georgia, serif; font-size: 22px; color: var(--wood); }
+.instruction { font-size: 17px; margin: 0 0 14px; line-height: 1.4; }
+.big-note { font-size: 52px; font-weight: 700; color: var(--accent); text-align: center; margin: 6px 0 14px; font-family: Georgia, serif; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+button.primary, button.secondary {
+  padding: 14px 28px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 17px;
+  border: none;
+  min-height: 48px;
+}
+button.primary { background: var(--accent); color: white; }
+button.secondary { background: #f0eae4; color: var(--text); }
+.feedback { text-align: center; font-size: 20px; font-weight: 600; min-height: 28px; margin-top: 8px; }
+.feedback.success { color: var(--success); }
+.feedback.error { color: var(--accent); }
+.keyboard-wrap {
+  background: linear-gradient(180deg, var(--wood-light), var(--wood));
+  border-radius: var(--radius);
+  padding: 20px 12px 28px;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.keyboard {
+  display: flex;
+  position: relative;
+  height: var(--key-white-h);
+  min-width: max-content;
+  margin: 0 auto;
+  touch-action: none;
+}
+.key {
+  border: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  padding-bottom: 12px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.key.white {
+  width: var(--key-white-w);
+  height: var(--key-white-h);
+  background: linear-gradient(180deg, #fff 0%, #f5f5f5 100%);
+  border-right: 1px solid #ddd;
+  border-radius: 0 0 10px 10px;
+  color: #333;
+  z-index: 1;
+  box-shadow: inset 0 -5px 0 rgba(0,0,0,0.06);
+}
+.key.black {
+  width: var(--key-black-w);
+  height: var(--key-black-h);
+  background: linear-gradient(180deg, #333 0%, #111 100%);
+  border-radius: 0 0 6px 6px;
+  color: #eee;
+  z-index: 2;
+  position: absolute;
+  top: 0;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.35);
+}
+.key.active { background: var(--highlight) !important; color: #222 !important; transform: translateY(4px); }
+.key.next { box-shadow: 0 0 0 5px var(--success), inset 0 0 0 2px white; }
+.song-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+  background: #faf7f4;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  margin-bottom: 10px;
+  min-height: 56px;
+}
+.song-item.selected { background: #fff5f2; border-color: var(--accent); }
+.hint { font-size: 14px; color: var(--text-soft); margin-top: 10px; text-align: center; line-height: 1.4; }
+footer { text-align: center; font-size: 13px; color: var(--text-soft); margin-top: auto; padding-top: 16px; }
+.home-tip {
+  background: #fff8e7;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-soft);
+  margin-top: 8px;
+}
+@media (min-width: 768px) {
+  :root {
+    --key-white-w: 58px;
+    --key-white-h: 200px;
+    --key-black-w: 38px;
+    --key-black-h: 120px;
+  }
+  .logo { font-size: 32px; }
+  .big-note { font-size: 64px; }
+  #app { padding: 16px 20px 40px; gap: 20px; }
+}
+@media (min-width: 1024px) {
+  :root {
+    --key-white-w: 64px;
+    --key-white-h: 220px;
+    --key-black-w: 42px;
+    --key-black-h: 130px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --key-white-h: 140px; --key-black-h: 85px; }
+  .panel { padding: 12px; }
+  .big-note { font-size: 36px; margin: 4px 0; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const NOTES = [
+  { name: 'C4', freq: 261.63, isBlack: false },
+  { name: 'C#4', freq: 277.18, isBlack: true },
+  { name: 'D4', freq: 293.66, isBlack: false },
+  { name: 'D#4', freq: 311.13, isBlack: true },
+  { name: 'E4', freq: 329.63, isBlack: false },
+  { name: 'F4', freq: 349.23, isBlack: false },
+  { name: 'F#4', freq: 369.99, isBlack: true },
+  { name: 'G4', freq: 392.00, isBlack: false },
+  { name: 'G#4', freq: 415.30, isBlack: true },
+  { name: 'A4', freq: 440.00, isBlack: false },
+  { name: 'A#4', freq: 466.16, isBlack: true },
+  { name: 'B4', freq: 493.88, isBlack: false },
+  { name: 'C5', freq: 523.25, isBlack: false },
+  { name: 'C#5', freq: 554.37, isBlack: true },
+  { name: 'D5', freq: 587.33, isBlack: false },
+  { name: 'D#5', freq: 622.25, isBlack: true },
+  { name: 'E5', freq: 659.25, isBlack: false },
+  { name: 'F5', freq: 698.46, isBlack: false },
+  { name: 'F#5', freq: 739.99, isBlack: true },
+  { name: 'G5', freq: 783.99, isBlack: false },
+  { name: 'G#5', freq: 830.61, isBlack: true },
+  { name: 'A5', freq: 880.00, isBlack: false },
+  { name: 'A#5', freq: 932.33, isBlack: true },
+  { name: 'B5', freq: 987.77, isBlack: false },
+  { name: 'C6', freq: 1046.50, isBlack: false },
+];
+const SONGS = [
+  { name: 'Twinkle Twinkle', description: 'Classic first song', notes: ['C4','C4','G4','G4','A4','A4','G4','F4','F4','E4','E4','D4','D4','C4'] },
+  { name: 'Mary Had a Little Lamb', description: 'Easy and fun', notes: ['E4','D4','C4','D4','E4','E4','E4','D4','D4','D4','E4','G4','G4'] },
+  { name: 'Hot Cross Buns', description: 'Simple three notes', notes: ['E4','D4','C4','E4','D4','C4','C4','C4','C4','C4','D4','D4','D4','D4','E4','D4','C4'] },
+  { name: 'Ode to Joy', description: 'Beethoven\u2019s famous melody', notes: ['E4','E4','F4','G4','G4','F4','E4','D4','C4','C4','D4','E4','E4','D4','D4'] },
+];
+const C_MAJOR_SCALE = ['C4','D4','E4','F4','G4','A4','B4','C5','B4','A4','G4','F4','E4','D4','C4'];
+
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playNote(name, duration = 0.45) {
+  const note = NOTES.find(n => n.name === name);
+  if (!note) return;
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(note.freq, ctx.currentTime);
+  gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + duration + 0.05);
+}
+function playSuccess() {
+  const ctx = getAudio();
+  [523.25, 659.25, 783.99].forEach((f, i) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.value = f;
+    osc.type = 'sine';
+    g.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.08);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.08 + 0.25);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(ctx.currentTime + i * 0.08);
+    osc.stop(ctx.currentTime + i * 0.08 + 0.3);
+  });
+}
+
+let mode = 'free';
+let player = 'parent';
+let stars = { parent: 0, kid: 0 };
+let currentSong = 0;
+let songIndex = 0;
+let learnTarget = 'C4';
+let practiceIndex = 0;
+let feedback = '';
+let feedbackType = '';
+
+try {
+  const saved = localStorage.getItem('piano-together-stars');
+  if (saved) stars = JSON.parse(saved);
+} catch {}
+function saveStars() { localStorage.setItem('piano-together-stars', JSON.stringify(stars)); }
+function addStar() { stars[player]++; saveStars(); playSuccess(); }
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <header>
+      <h1 class="logo">Piano <span>Together</span></h1>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div class="player-switch">
+          <button class="${player === 'parent' ? 'active' : ''}" data-player="parent">Parent</button>
+          <button class="${player === 'kid' ? 'active' : ''}" data-player="kid">Kid</button>
+        </div>
+        <div class="stars"><span class="star">\u2605</span> ${stars[player]}</div>
+      </div>
+    </header>
+    <div class="modes">
+      <button class="${mode === 'free' ? 'active' : ''}" data-mode="free">Free Play</button>
+      <button class="${mode === 'learn' ? 'active' : ''}" data-mode="learn">Learn Notes</button>
+      <button class="${mode === 'songs' ? 'active' : ''}" data-mode="songs">Songs</button>
+      <button class="${mode === 'practice' ? 'active' : ''}" data-mode="practice">Practice</button>
+    </div>
+    <div class="panel" id="panel"></div>
+    <div class="keyboard-wrap">
+      <div class="keyboard" id="keyboard"></div>
+    </div>
+    <div class="home-tip">On iPad: tap Share \u2192 Add to Home Screen for a full-screen app experience.</div>
+    <footer>Practice a little every day. You\u2019ve got this \u2014 together.</footer>
+  `;
+  renderPanel();
+  renderKeyboard();
+  bindEvents();
+}
+
+function renderPanel() {
+  const panel = document.getElementById('panel');
+  if (mode === 'free') {
+    panel.innerHTML = `<h2>Free Play</h2><p class="instruction">Tap any key to hear the note. Perfect for exploring and having fun.</p><p class="hint">White keys are natural notes (C D E F G A B). Black keys are the sharps (#).</p>`;
+  } else if (mode === 'learn') {
+    panel.innerHTML = `
+      <h2>Learn the Notes</h2>
+      <p class="instruction">Find and play this note on the keyboard:</p>
+      <div class="big-note">${learnTarget.replace(/\\d/g,'')}</div>
+      <div class="actions">
+        <button class="secondary" id="listen">Listen</button>
+        <button class="primary" id="new-note">New Note</button>
+      </div>
+      <div class="feedback ${feedbackType}">${feedback}</div>
+      <p class="hint">Tip: C is the white key just left of the two black keys.</p>
+    `;
+  } else if (mode === 'songs') {
+    const song = SONGS[currentSong];
+    const next = songIndex < song.notes.length ? song.notes[songIndex].replace(/\\d/g,'') : 'Done!';
+    panel.innerHTML = `
+      <h2>Songs \u2014 ${song.name}</h2>
+      <p class="instruction">Play the glowing green key. Next note: <strong>${next}</strong> (${songIndex}/${song.notes.length})</p>
+      <div class="song-list">
+        ${SONGS.map((s, i) => `<div class="song-item ${i === currentSong ? 'selected' : ''}" data-song="${i}"><div><strong>${s.name}</strong><br><span style="font-size:13px;color:var(--text-soft)">${s.description}</span></div></div>`).join('')}
+      </div>
+      <div class="actions" style="margin-top:16px">
+        <button class="secondary" id="reset-song">Restart</button>
+        <button class="primary" id="play-song-demo">Hear Song</button>
+      </div>
+      <div class="feedback ${feedbackType}">${feedback}</div>
+    `;
+  } else if (mode === 'practice') {
+    const next = practiceIndex < C_MAJOR_SCALE.length ? C_MAJOR_SCALE[practiceIndex].replace(/\\d/g,'') : 'Complete!';
+    panel.innerHTML = `
+      <h2>C Major Scale</h2>
+      <p class="instruction">Play the notes of the C major scale up and down.</p>
+      <div class="big-note">${next}</div>
+      <div class="actions">
+        <button class="secondary" id="reset-practice">Start Over</button>
+        <button class="primary" id="hear-scale">Hear Scale</button>
+      </div>
+      <div class="feedback ${feedbackType}">${feedback}</div>
+      <p class="hint">All white keys from C to C.</p>
+    `;
+  }
+}
+
+function renderKeyboard() {
+  const kb = document.getElementById('keyboard');
+  kb.innerHTML = '';
+  const whiteKeys = [];
+  NOTES.forEach(note => {
+    if (!note.isBlack) {
+      const key = document.createElement('button');
+      key.className = 'key white';
+      key.dataset.note = note.name;
+      key.textContent = note.name.replace(/\\d/g, '');
+      kb.appendChild(key);
+      whiteKeys.push(key);
+    }
+  });
+  requestAnimationFrame(() => {
+    NOTES.forEach((note, idx) => {
+      if (note.isBlack) {
+        let whiteBefore = idx - 1;
+        while (whiteBefore >= 0 && NOTES[whiteBefore].isBlack) whiteBefore--;
+        const whiteIdx = NOTES.slice(0, whiteBefore + 1).filter(n => !n.isBlack).length - 1;
+        const whiteEl = whiteKeys[whiteIdx];
+        if (!whiteEl) return;
+        const key = document.createElement('button');
+        key.className = 'key black';
+        key.dataset.note = note.name;
+        key.textContent = note.name.replace(/\\d/g, '');
+        const rect = whiteEl.getBoundingClientRect();
+        const kbRect = kb.getBoundingClientRect();
+        const left = rect.right - kbRect.left - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--key-black-w')) || 34) / 2;
+        key.style.left = left + 'px';
+        kb.appendChild(key);
+      }
+    });
+    highlightCurrent();
+  });
+  highlightCurrent();
+}
+
+function highlightCurrent() {
+  document.querySelectorAll('.key').forEach(k => k.classList.remove('next'));
+  let target = null;
+  if (mode === 'learn') target = learnTarget;
+  if (mode === 'songs' && songIndex < SONGS[currentSong].notes.length) target = SONGS[currentSong].notes[songIndex];
+  if (mode === 'practice' && practiceIndex < C_MAJOR_SCALE.length) target = C_MAJOR_SCALE[practiceIndex];
+  if (target) {
+    const el = document.querySelector('.key[data-note="' + target + '"]');
+    if (el) el.classList.add('next');
+  }
+}
+
+function setFeedback(msg, type = '') {
+  feedback = msg;
+  feedbackType = type;
+  const fb = document.querySelector('.feedback');
+  if (fb) {
+    fb.textContent = msg;
+    fb.className = 'feedback ' + type;
+  }
+}
+
+function nextLearnNote() {
+  const pool = NOTES.filter(n => !n.isBlack || Math.random() > 0.55);
+  learnTarget = pool[Math.floor(Math.random() * pool.length)].name;
+  setFeedback('');
+  highlightCurrent();
+  renderPanel();
+}
+
+function onKeyPress(noteName) {
+  playNote(noteName);
+  const keyEl = document.querySelector('.key[data-note="' + noteName + '"]');
+  if (keyEl) {
+    keyEl.classList.add('active');
+    setTimeout(() => keyEl.classList.remove('active'), 140);
+  }
+  if (mode === 'learn') {
+    if (noteName === learnTarget) {
+      addStar();
+      setFeedback('Perfect! \u2605', 'success');
+      setTimeout(nextLearnNote, 650);
+    } else {
+      setFeedback('Try again', 'error');
+    }
+  } else if (mode === 'songs') {
+    const song = SONGS[currentSong];
+    if (songIndex < song.notes.length && noteName === song.notes[songIndex]) {
+      songIndex++;
+      if (songIndex >= song.notes.length) {
+        addStar();
+        setFeedback('Song complete! \u2605', 'success');
+        songIndex = 0;
+      } else {
+        setFeedback('Nice!', 'success');
+      }
+      highlightCurrent();
+      renderPanel();
+    } else if (songIndex < song.notes.length) {
+      setFeedback('Try the glowing key', 'error');
+    }
+  } else if (mode === 'practice') {
+    if (practiceIndex < C_MAJOR_SCALE.length && noteName === C_MAJOR_SCALE[practiceIndex]) {
+      practiceIndex++;
+      if (practiceIndex >= C_MAJOR_SCALE.length) {
+        addStar();
+        setFeedback('Scale done! \u2605', 'success');
+        practiceIndex = 0;
+      } else {
+        setFeedback('Good!', 'success');
+      }
+      highlightCurrent();
+      renderPanel();
+    } else if (practiceIndex < C_MAJOR_SCALE.length) {
+      setFeedback('Follow the highlighted note', 'error');
+    }
+  }
+}
+
+function bindEvents() {
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mode = btn.getAttribute('data-mode');
+      feedback = '';
+      feedbackType = '';
+      if (mode === 'learn') nextLearnNote();
+      if (mode === 'songs') songIndex = 0;
+      if (mode === 'practice') practiceIndex = 0;
+      render();
+    });
+  });
+  document.querySelectorAll('[data-player]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      player = btn.getAttribute('data-player');
+      render();
+    });
+  });
+  const kb = document.getElementById('keyboard');
+  if (kb) {
+    kb.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest('.key');
+      if (!target) return;
+      e.preventDefault();
+      onKeyPress(target.dataset.note);
+    });
+  }
+  document.getElementById('listen')?.addEventListener('click', () => playNote(learnTarget, 0.8));
+  document.getElementById('new-note')?.addEventListener('click', nextLearnNote);
+  document.querySelectorAll('[data-song]').forEach(item => {
+    item.addEventListener('click', () => {
+      currentSong = Number(item.getAttribute('data-song'));
+      songIndex = 0;
+      setFeedback('');
+      render();
+    });
+  });
+  document.getElementById('reset-song')?.addEventListener('click', () => {
+    songIndex = 0;
+    setFeedback('');
+    highlightCurrent();
+    renderPanel();
+  });
+  document.getElementById('play-song-demo')?.addEventListener('click', async () => {
+    const notes = SONGS[currentSong].notes;
+    for (let i = 0; i < notes.length; i++) {
+      playNote(notes[i], 0.4);
+      await new Promise(r => setTimeout(r, 420));
+    }
+  });
+  document.getElementById('reset-practice')?.addEventListener('click', () => {
+    practiceIndex = 0;
+    setFeedback('');
+    highlightCurrent();
+    renderPanel();
+  });
+  document.getElementById('hear-scale')?.addEventListener('click', async () => {
+    for (const n of C_MAJOR_SCALE) {
+      playNote(n, 0.35);
+      await new Promise(r => setTimeout(r, 380));
+    }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
